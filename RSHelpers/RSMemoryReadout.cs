@@ -13,6 +13,9 @@ namespace RockSnifferLib.RSHelpers
         public string arrangementID = "";
         public string gameStage = "";
 
+        [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
+        public PauseMenuMode pauseMenuMode = PauseMenuMode.Unknown;
+
         public RSMode mode = RSMode.UNKNOWN;
         public INoteData noteData;
 
@@ -38,6 +41,7 @@ namespace RockSnifferLib.RSHelpers
             copy.songID = songID;
             copy.arrangementID = arrangementID;
             copy.gameStage = gameStage;
+            copy.pauseMenuMode = pauseMenuMode;
 
             copy.mode = mode;
 

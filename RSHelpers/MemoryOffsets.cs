@@ -78,6 +78,14 @@ public static class MemoryOffsets
         };
     }
 
+    // PoizenJam's pause-menu byte, observed on these two editions. Other builds use the timer fallback.
+    public static int? GetPauseMenuOffset(RSEdition edition) => edition switch
+    {
+        RSEdition.Remastered => 0x00F5F5FC,
+        RSEdition.Remastered_Learn_And_Play => 0x00F605FC,
+        _ => null
+    };
+
     /// <summary>
     /// Get the pointer to the current menu for the given edition
     /// </summary>

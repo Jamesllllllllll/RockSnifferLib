@@ -15,6 +15,8 @@ namespace RockSnifferLib.RSHelpers
         private readonly Process rsProcess;
         private readonly RSEdition edition;
         private readonly IntPtr rsProcessHandle;
+        private readonly IntPtr pauseMenuAddress;
+        private byte[] pauseMenuBuffer = new byte[1];
 
         /// <summary>
         /// 
@@ -27,6 +29,10 @@ namespace RockSnifferLib.RSHelpers
             this.edition = edition;
 
             rsProcessHandle = rsProcess.Handle;
+            if (MemoryOffsets.GetPauseMenuOffset(edition) is int offset)
+            {
+                pauseMenuAddress = IntPtr.Add(rsProcess.MainModule!.BaseAddress, offset);
+            }
         }
 
         /// <summary>
@@ -68,6 +74,8 @@ namespace RockSnifferLib.RSHelpers
 
             // SONG TIMER
             ReadSongTimer(FollowPointers(MemoryOffsets.GetSongTimerPointer(edition)));
+
+            readout.pauseMenuMode = ReadPauseMenuMode();
 
             // ARRANGEMENT HASH
             //
@@ -126,6 +134,7 @@ namespace RockSnifferLib.RSHelpers
             //Always copy over important fields
             prevReadout.songID = readout.songID;
             prevReadout.gameStage = readout.gameStage;
+            prevReadout.pauseMenuMode = readout.pauseMenuMode;
             prevReadout.songTimer = readout.songTimer;
 
             return prevReadout;
@@ -164,6 +173,18 @@ namespace RockSnifferLib.RSHelpers
 
             //Return the final address
             return finalAddress;
+        }
+
+        private PauseMenuMode ReadPauseMenuMode()
+        {
+            // A failed read leaves the buffer untouched. Never reuse a previous overlay state.
+            if (pauseMenuAddress == IntPtr.Zero ||
+                MemoryHelper.ReadBytesFromMemory(rsProcessHandle, pauseMenuAddress, 1, ref pauseMenuBuffer) != 1)
+            {
+                return PauseMenuMode.Unknown;
+            }
+
+            return pauseMenuBuffer[0] <= 2 ? (PauseMenuMode)pauseMenuBuffer[0] : PauseMenuMode.Unknown;
         }
 
         private void ReadSongTimer(IntPtr timerAddress)
