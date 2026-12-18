@@ -91,7 +91,7 @@ namespace RockSnifferLib.Sniffing
         // purposes only — no logic branches on it post-migration.
 
         /// <summary>
-        /// Snapshot of songTimer at the moment SONG_PAUSED was entered (v0.6.7).
+        /// Most recent song timer observed while paused, including seeks.
         ///
         /// Used by the SONG_PAUSED → SONG_PLAYING resume detection to
         /// distinguish "user resumed the song" (timer moves) from "user
@@ -1767,13 +1767,19 @@ namespace RockSnifferLib.Sniffing
                         pauseTimerSnapshot = float.MinValue;
                         paused = false;
                     }
+                    // Seeking changes the timer without resuming. When Exit clears
+                    // the pause flag the timer is still at the last seek position.
+                    else if (currentMemoryReadout.isPaused)
+                    {
+                        pauseTimerSnapshot = currentMemoryReadout.songTimer;
+                    }
                     // PAUSE EXIT (v0.6.7): flag-driven via pauseMenuMode + timer-movement guard.
                     //
                     // Migrated from the v0.6.6 timer-stall heuristic which required
                     // STALL_THRESHOLD polls of timer advancement before recognizing
                     // resume. The flag-driven approach recognizes resume on the
                     // first poll where pauseMenuMode returns to 0 AND the songTimer
-                    // has moved from where it was at pause-entry.
+                    // has moved from the last paused position.
                     //
                     // The songTimer != pauseTimerSnapshot guard is critical: when
                     // the user hits Exit from the pause menu, pauseMenuMode flips
@@ -1794,8 +1800,7 @@ namespace RockSnifferLib.Sniffing
                     // branch never evaluates. Only when the user fully returns to
                     // gameplay (mode 0) AND the timer demonstrates movement does
                     // SONG_PAUSED exit to SONG_PLAYING.
-                    else if (!currentMemoryReadout.isPaused &&
-                             currentMemoryReadout.songTimer > initTime &&
+                    else if (currentMemoryReadout.songTimer > initTime &&
                              currentMemoryReadout.songTimer != pauseTimerSnapshot)
                     {
                         currentState = SnifferState.SONG_PLAYING;
