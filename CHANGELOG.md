@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.9-rocklist.19] - 2026-12-18
+
+### Fixed
+
+- Seeking while paused and then exiting a song no longer briefly reports that playback resumed.
+
 ## [0.6.9-rocklist.18] - 2026-11-27
 
 ### Added
