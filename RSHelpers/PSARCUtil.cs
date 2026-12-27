@@ -292,7 +292,7 @@ namespace RockSnifferLib.RSHelpers
                 var manifests = new List<SongArrangement>();
                 foreach (var entry in loader.TOC.Entries.Where(entry => entry.Path?.EndsWith(".json", StringComparison.OrdinalIgnoreCase) == true))
                 {
-                    if (TryReadArrangementEntry<JsonObjectAsset<SongArrangement>>(loader, entry, out var manifest) &&
+                    if (TryReadArrangementEntry<ArrangementManifestAsset>(loader, entry, out var manifest) &&
                         manifest?.JsonObject?.Attributes != null)
                     {
                         manifests.Add(manifest.JsonObject);

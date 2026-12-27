@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.6.9-rocklist.20] - 2026-12-27
+
+### Fixed
+
+- Recover timed lyrics when vocal charts leave instrument values blank.
+
 ## [0.6.9-rocklist.19] - 2026-12-18
 
 ### Fixed
