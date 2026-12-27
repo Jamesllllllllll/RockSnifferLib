@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using RockSnifferLib.Sniffing;
 using Xunit;
 
@@ -5,6 +6,21 @@ namespace RockSnifferLib.Tests;
 
 public sealed class ArrangementTuningTests
 {
+    [Theory]
+    [InlineData(false, 7)]
+    [InlineData(false, 8)]
+    [InlineData(true, 5)]
+    [InlineData(true, 6)]
+    public void CachedTuningKeepsItsStringCount(bool bass, int count)
+    {
+        var tuning = new ArrangementTuning(0, 0, 0, 0, 0, 0, 0, 0) { IsBass = bass };
+        tuning.SetExtendedRangeOffsets(new short[count]);
+
+        var cached = JsonConvert.DeserializeObject<ArrangementTuning>(JsonConvert.SerializeObject(tuning))!;
+        Assert.Equal(count, cached.ExtendedRangeStringCount);
+        Assert.Equal(tuning.TuningName, cached.TuningName);
+    }
+
     [Fact]
     public void SpellsSevenStringBFlatStandardWithGFlat()
     {
