@@ -444,27 +444,31 @@ namespace RockSnifferLib.RSHelpers
                                 isAlternateArrangement = (arrangement.ArrangementProperties.Represent == 0)
                             };
 
-                        //Determine path type
-                        if (arrangement.ArrangementProperties.PathLead == 1)
-                        {
-                            arrangementDetails.type = "Lead";
-                        }
-                        else if (arrangement.ArrangementProperties.PathRhythm == 1)
-                        {
-                            arrangementDetails.type = "Rhythm";
-                        }
-                        else if (arrangement.ArrangementProperties.PathBass == 1)
-                        {
-                            arrangementDetails.type = "Bass";
-                        }
+                            //Determine path type
+                            if (arrangement.ArrangementProperties.PathLead == 1)
+                            {
+                                arrangementDetails.type = "Lead";
+                            }
+                            else if (arrangement.ArrangementProperties.PathRhythm == 1)
+                            {
+                                arrangementDetails.type = "Rhythm";
+                            }
+                            else if (arrangement.ArrangementProperties.PathBass == 1)
+                            {
+                                arrangementDetails.type = "Bass";
+                            }
 
-                            arrangementDetails.tuning = new ArrangementTuning(arrangement.Tuning, (int)arrangement.CentOffset, (int)arrangement.CapoFret);
-                            arrangementDetails.tuning.IsBass = (arrangementDetails.type == "Bass");
-                            if (arrangementSng.ExtendedRangeStringCount.HasValue)
-                                arrangementDetails.tuning.SetExtendedRangeOffsets(arrangementSng.Metadata.Tuning);
-                            else
-                                arrangementDetails.tuning.SetLegacyExtendedRangeOffsets(arrangement.Tuning);
+                            var isBass = arrangementDetails.type == "Bass";
+                            var header = arrangementSng.ExtendedRange;
+                            if (header.IsPresent && header.IsBass != isBass)
+                            {
+                                Logger.LogError("Skipped RSXR chart with mismatched instrument in {0}", fileInfo.Name);
+                                continue;
+                            }
 
+                            arrangementDetails.tuning = new ArrangementTuning(arrangement.Tuning,
+                                (int)arrangement.CentOffset, (int)arrangement.CapoFret, isBass,
+                                arrangement.ExtendedRange != null || header.IsPresent);
 
                             //file hash
                             details.psarcFileHash = fileHash;
