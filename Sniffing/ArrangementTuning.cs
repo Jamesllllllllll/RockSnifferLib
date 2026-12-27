@@ -165,6 +165,7 @@ namespace RockSnifferLib.Sniffing
         }
 
         public string? ExtendedRangeName { get; set; }
+        [Newtonsoft.Json.JsonProperty]
         public int? ExtendedRangeStringCount { get; private set; }
 
         internal void SetExtendedRangeOffsets(short[] offsets)

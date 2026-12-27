@@ -23,7 +23,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: Jamesllllllllll/Rocksmith2014PsarcLib
-          ref: c747e7cf84635c2a7cafeac94ce5ac8ca7cf2407
+          ref: f7ae6ab74a7f9846a4834c8f601b15db990f94f6
           path: Rocksmith2014PsarcLib
 
       - name: Set up .NET 8

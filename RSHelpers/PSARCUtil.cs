@@ -311,13 +311,13 @@ namespace RockSnifferLib.RSHelpers
                     var arrangement = v.Attributes;
                     if (string.IsNullOrWhiteSpace(arrangement.SongKey) ||
                         string.IsNullOrWhiteSpace(arrangement.ArrangementName) ||
-                        string.IsNullOrWhiteSpace(arrangement.SongXml) || arrangement.SongXml.Length <= 20)
+                        arrangement.ChartPath is not string assetPath)
                     {
                         Logger.LogError("Skipped arrangement with incomplete metadata in {0}", fileInfo.Name);
                         continue;
                     }
-                    var assetPath = $"songs/bin/generic/{arrangement.SongXml.Substring(20)}.sng";
-                    var assetEntry = loader.TOC.Entries.FirstOrDefault(entry => entry.Path == assetPath);
+                    var assetEntry = loader.TOC.Entries.FirstOrDefault(entry =>
+                        string.Equals(entry.Path, assetPath, StringComparison.OrdinalIgnoreCase));
                     if (!TryReadArrangementEntry<SngAsset>(loader, assetEntry, out var arrangementSng,
                         () => loader.ExtractArrangementSng(arrangement)))
                     {
