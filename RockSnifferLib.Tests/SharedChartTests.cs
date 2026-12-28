@@ -1,5 +1,5 @@
 using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
+using Rocksmith2014PsarcLib.Psarc;
 using Rocksmith2014PsarcLib.Psarc.Models.Json;
 using Xunit;
 
@@ -20,25 +20,34 @@ public sealed class SharedChartTests
             }}}}
             """)!;
         var attributes = manifest.Attributes;
-        Assert.Equal("songs/bin/generic/lead.tpx", attributes.ChartPath);
+        Assert.Equal("songs/bin/generic/lead.tpx", PsarcFile.GetArrangementSngPath(attributes));
         Assert.Equal(1, attributes.ExtendedRange?.Version);
-        Assert.Equal(-1, attributes.Tuning.String6);
-        Assert.Equal(2, attributes.Tuning.String7);
+        Assert.Equal(-1, attributes.Tuning.Offsets[6]);
+        Assert.Equal(2, attributes.Tuning.Offsets[7]);
     }
 
     [Fact]
-    public void FiveStringBassDoesNotGainAnExtraStringOnRoundTrip()
+    public void ReadsFiveStringBassInStringOrder()
     {
         var tuning = JsonConvert.DeserializeObject<SongArrangement.ArrangementAttributes.ArrangementTuning>(
-            """{"string0":-2,"string1":0,"string2":0,"string3":0,"string4":0}""")!;
-        Assert.Equal(5, JObject.FromObject(tuning).Count);
+            """{"stringCount":5,"string4":0,"string2":1,"string0":-2,"string3":0,"string1":0}""")!;
+        Assert.Equal(new[] { -2, 0, 1, 0, 0 }, tuning.Offsets);
+    }
+
+    [Theory]
+    [InlineData("{\"string0\":0,\"string2\":0}")]
+    [InlineData("{\"string0\":0.5}")]
+    public void RejectsMissingOrFractionalOffsets(string json)
+    {
+        Assert.Throws<JsonSerializationException>(() =>
+            JsonConvert.DeserializeObject<SongArrangement.ArrangementAttributes.ArrangementTuning>(json));
     }
 
     [Fact]
     public void StockChartStillUsesSongXml()
     {
         var attributes = new SongArrangement.ArrangementAttributes { SongXml = "urn:application:xml:bass" };
-        Assert.Equal("songs/bin/generic/bass.sng", attributes.ChartPath);
+        Assert.Equal("songs/bin/generic/bass.sng", PsarcFile.GetArrangementSngPath(attributes));
         Assert.Null(attributes.ExtendedRange);
     }
 }

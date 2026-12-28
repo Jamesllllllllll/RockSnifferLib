@@ -311,7 +311,7 @@ namespace RockSnifferLib.RSHelpers
                     var arrangement = v.Attributes;
                     if (string.IsNullOrWhiteSpace(arrangement.SongKey) ||
                         string.IsNullOrWhiteSpace(arrangement.ArrangementName) ||
-                        arrangement.ChartPath is not string assetPath)
+                        PsarcFile.GetArrangementSngPath(arrangement) is not string assetPath)
                     {
                         Logger.LogError("Skipped arrangement with incomplete metadata in {0}", fileInfo.Name);
                         continue;
@@ -468,7 +468,7 @@ namespace RockSnifferLib.RSHelpers
 
                             arrangementDetails.tuning = new ArrangementTuning(arrangement.Tuning,
                                 (int)arrangement.CentOffset, (int)arrangement.CapoFret, isBass,
-                                arrangement.ExtendedRange != null || header.IsPresent);
+                                arrangement.ExtendedRange != null);
 
                             //file hash
                             details.psarcFileHash = fileHash;

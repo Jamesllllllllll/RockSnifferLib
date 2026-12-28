@@ -18,10 +18,7 @@ public sealed class ArrangementTuningTests
     [InlineData(true, 6, "B E A D G C")]
     public void CachedTuningKeepsItsStrings(bool bass, int count, string expected)
     {
-        var manifest = new ManifestTuning { String4 = 0 };
-        if (count > 5) manifest.String5 = 0;
-        if (count > 6) manifest.String6 = 0;
-        if (count > 7) manifest.String7 = 0;
+        var manifest = new ManifestTuning { Offsets = new int[count] };
         var tuning = new ArrangementTuning(manifest, 0, 0, bass, true);
         var cached = RoundTrip(tuning);
         Assert.Equal(count, cached.ExtendedRangeStringCount);
@@ -34,9 +31,7 @@ public sealed class ArrangementTuningTests
     public void UsesTheSameSpellingForStockAndExtendedRawTunings()
     {
         var stock = new ArrangementTuning(-6, -6, -6, -6, -5, -6, 0, 0);
-        var manifest = new ManifestTuning {
-            String0 = -1, String1 = -1, String2 = -1, String3 = -1, String4 = -1, String5 = -1, String6 = -1
-        };
+        var manifest = new ManifestTuning { Offsets = [-1, -1, -1, -1, -1, -1, -1] };
         var extended = new ArrangementTuning(manifest, 0, 0, false, true);
         Assert.Equal("BbEbAbDbGbBb", stock.TuningName);
         Assert.Null(stock.ExtendedRangeStringCount);
@@ -47,11 +42,11 @@ public sealed class ArrangementTuningTests
     [Fact]
     public void InstrumentAndAllOffsetsDetermineIdentity()
     {
-        var manifest = new ManifestTuning { String6 = 0, String7 = 0 };
+        var manifest = new ManifestTuning { Offsets = new int[8] };
         var guitar = new ArrangementTuning(manifest, 0, 0, false);
-        var bass = new ArrangementTuning(new ManifestTuning { String5 = 0 }, 0, 0, true, true);
+        var bass = new ArrangementTuning(new ManifestTuning { Offsets = new int[6] }, 0, 0, true, true);
         var eight = new ArrangementTuning(manifest, 0, 0, false, true);
-        manifest.String7 = -2;
+        manifest.Offsets[7] = -2;
         var changed = new ArrangementTuning(manifest, 0, 0, false, true);
         Assert.NotEqual(guitar, bass);
         Assert.NotEqual(eight, changed);
@@ -80,8 +75,8 @@ public sealed class ArrangementTuningTests
     [Fact]
     public void LegacyChartsMoveTheLowStringsBeforeTheStockPositions()
     {
-        var guitar = new ManifestTuning { Rs7String6 = 0, Rs7String7 = -2 };
-        var bass = new ManifestTuning { Rs7String4 = -2, Rs7String5 = 1 };
+        var guitar = JsonConvert.DeserializeObject<ManifestTuning>("""{"rs7String6":0,"rs7String7":-2}""")!;
+        var bass = JsonConvert.DeserializeObject<ManifestTuning>("""{"Rs7String4":-2,"Rs7String5":1}""")!;
         Assert.Equal("E B E A D G B E", RoundTrip(new ArrangementTuning(guitar, 0, 0, false)).TuningName);
         Assert.Equal("A E A D G C#", RoundTrip(new ArrangementTuning(bass, 0, 0, true)).TuningName);
     }
