@@ -1,4 +1,5 @@
-﻿using RockSnifferLib.RSHelpers.NoteData;
+﻿using RockSnifferLib.Cache;
+using RockSnifferLib.RSHelpers.NoteData;
 using RockSnifferLib.SysHelpers;
 using System;
 using System.Diagnostics;
@@ -10,6 +11,26 @@ namespace RockSnifferLib.RSHelpers
     {
         private RSMemoryReadout readout = new RSMemoryReadout();
         private RSMemoryReadout prevReadout = new RSMemoryReadout();
+
+        // Attaching during Learn a Song can miss the menu preview entirely.
+        // Seed the same local field the preview would have supplied so the
+        // ordinary state machine keeps the ID through pause and results.
+        internal static void RecoverMissingPreview(RSMemoryReadout frame, ICache? loadedCatalog)
+        {
+            if (!string.IsNullOrWhiteSpace(frame.songID) ||
+                frame.gameStage is not ("las_game" or "las_pause") ||
+                frame.multiplayer.active ||
+                !float.IsFinite(frame.songTimer) || frame.songTimer <= 0 ||
+                string.IsNullOrWhiteSpace(frame.arrangementID) ||
+                loadedCatalog is not IArrangementSongCache arrangements)
+                return;
+
+            var song = arrangements.GetByArrangements([frame.arrangementID]);
+            if (song != null && !string.IsNullOrWhiteSpace(song.songID) &&
+                frame.songTimer <= song.songLength &&
+                ReferenceEquals(loadedCatalog.Get(song.songID), song))
+                frame.songID = song.songID;
+        }
 
         //Process handles
         private readonly Process rsProcess;
@@ -43,7 +64,9 @@ namespace RockSnifferLib.RSHelpers
         /// Read song timer and note data from memory
         /// </summary>
         /// <returns></returns>
-        public RSMemoryReadout DoReadout()
+        public RSMemoryReadout DoReadout() => DoReadout(null);
+
+        internal RSMemoryReadout DoReadout(ICache? loadedCatalog)
         {
             // SONG ID
             //
@@ -258,6 +281,8 @@ namespace RockSnifferLib.RSHelpers
             if (resolved_arrangement_id != null && IsValidArrangementHash(resolved_arrangement_id))
             {
                 readout.arrangementID = resolved_arrangement_id;
+                // Only try a fresh gameplay ID, never a retained menu arrangement.
+                RecoverMissingPreview(readout, loadedCatalog);
             }
 
             // CURRENT PATH (v0.6.5 hotfix5)
