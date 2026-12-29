@@ -432,7 +432,12 @@ namespace RockSnifferLib.Sniffing
                     // Track startup even if legacy song pointers are not ready yet.
                     var profile = profileReader?.Read();
                     //Read data from memory
-                    newReadout = memReader.DoReadout();
+                    ICache? loadedCatalog;
+                    lock (diagnosticsSync)
+                    {
+                        loadedCatalog = catalogScanComplete ? _cache : null;
+                    }
+                    newReadout = memReader.DoReadout(loadedCatalog);
                     newReadout.experimentalProfiles = profile;
                     if (multiplayerReader != null)
                     {
@@ -1630,6 +1635,27 @@ namespace RockSnifferLib.Sniffing
                     break;
 
                 case SnifferState.SONG_SELECTED:
+                    // Attaching mid-pause has neither a pause edge nor a moving timer.
+                    // Require an exact catalog match and a real pause menu, since
+                    // las_pause alone can persist after play resumes.
+                    if (currentMemoryReadout.gameStage == "las_pause" &&
+                        currentMemoryReadout.isPaused && currentMemoryReadout.pauseMenuMode != 0 &&
+                        currentMemoryReadout.songTimer > 0 &&
+                        currentMemoryReadout.songTimer <= currentCDLCDetails.songLength &&
+                        SongSelectionGuard.MatchesSelectedSong(currentCDLCDetails, currentMemoryReadout.songID) &&
+                        !string.IsNullOrWhiteSpace(currentMemoryReadout.arrangementID) &&
+                        currentCDLCDetails.arrangements.Any(a => a.arrangementID == currentMemoryReadout.arrangementID))
+                    {
+                        // The first observed time is not the start of this run.
+                        // A seek or the normal resume rewind can go well below it.
+                        lowTime = initTime = 0;
+                        pauseTimerSnapshot = currentMemoryReadout.songTimer;
+                        paused = true;
+                        currentState = SnifferState.SONG_PAUSED;
+                        LogSongStartIfPossible();
+                        break;
+                    }
+
                     if (currentMemoryReadout.songTimer == 0)
                     {
                         currentState = SnifferState.SONG_STARTING;
